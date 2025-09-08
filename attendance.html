@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendance Reports</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f9fafb; }
+    header { background: #4f46e5; color: #fff; padding: 1rem; text-align: center; }
+    .container { max-width: 900px; margin: 2rem auto; padding: 1rem; background: #fff; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    h2 { margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    table, th, td { border: 1px solid #ddd; }
+    th, td { padding: 0.5rem; text-align: center; }
+    .student-list div { display: flex; justify-content: space-between; margin: 0.5rem 0; }
+    button { padding: 0.3rem 0.7rem; border: none; border-radius: 4px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Attendance Reports</h1>
+  </header>
+
+  <div class="container">
+    <label>Select Class: 
+      <select id="classSelect">
+        <option value="CS101">CS101 - Data Structures</option>
+        <option value="CS102">CS102 - DBMS</option>
+      </select>
+    </label>
+    <br/><br/>
+    <label>Select Date: <input type="date" id="dateInput" /></label>
+    <br/><br/>
+
+    <h3>Mark Attendance</h3>
+    <div class="student-list" id="studentList"></div>
+
+    <h3>Class Summary</h3>
+    <table>
+      <thead>
+        <tr><th>Student</th><th>Present</th><th>Total</th><th>% Attendance</th></tr>
+      </thead>
+      <tbody id="summaryTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const students = [
+      { id: 's1', name: 'Preethi M.' },
+      { id: 's2', name: 'Arjun K.' },
+      { id: 's3', name: 'Leela P.' }
+    ];
+    const attendanceRecords = {}; // { date: { class: [studentIds] } }
+
+    const classSelect = document.getElementById('classSelect');
+    const dateInput = document.getElementById('dateInput');
+    const studentList = document.getElementById('studentList');
+    const summaryTable = document.getElementById('summaryTable');
+
+    dateInput.value = new Date().toISOString().slice(0,10);
+
+    function renderStudents() {
+      studentList.innerHTML = '';
+      students.forEach(s => {
+        const present = attendanceRecords[dateInput.value]?.[classSelect.value]?.includes(s.id);
+        const div = document.createElement('div');
+        div.innerHTML = `<span>${s.name}</span>
+          <button onclick="toggleAttendance('${s.id}')">${present ? 'Present' : 'Absent'}</button>`;
+        studentList.appendChild(div);
+      });
+      renderSummary();
+    }
+
+    function toggleAttendance(studentId) {
+      const date = dateInput.value;
+      const cls = classSelect.value;
+      attendanceRecords[date] = attendanceRecords[date] || {};
+      attendanceRecords[date][cls] = attendanceRecords[date][cls] || [];
+      const list = attendanceRecords[date][cls];
+      if (list.includes(studentId)) {
+        list.splice(list.indexOf(studentId),1);
+      } else {
+        list.push(studentId);
+      }
+      renderStudents();
+    }
+
+    function renderSummary() {
+      summaryTable.innerHTML = '';
+      students.forEach(s => {
+        let total = 0, present = 0;
+        for (let d in attendanceRecords) {
+          if (attendanceRecords[d][classSelect.value]) {
+            total++;
+            if (attendanceRecords[d][classSelect.value].includes(s.id)) present++;
+          }
+        }
+        const percent = total ? Math.round((present/total)*100) : 0;
+        summaryTable.innerHTML += <tr><td>${s.name}</td><td>${present}</td><td>${total}</td><td>${percent}%</td></tr>;
+      });
+    }
+
+    classSelect.addEventListener('change', renderStudents);
+    dateInput.addEventListener('change', renderStudents);
+    renderStudents();
+  </script>
+</body>
+</html>
